@@ -1,55 +1,122 @@
-# 🎨 Stylus.ui — Typography & Color Inspector Extension
+<div align="center">
 
-[![React](https://img.shields.io/badge/React-20232A?style=for-the-badge&logo=react&logoColor=61DAFB)](https://react.dev/)
- <img width="8" />
-[![TailwindCSS](https://img.shields.io/badge/Tailwind_CSS-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
- <img width="8" />
-[![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
- <img width="8" />
-[![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)](https://developer.mozilla.org/en-US/docs/Web/JavaScript)
- <img width="8" />
-[![Chrome Extension](https://img.shields.io/badge/Chrome_Extension_API-4285F4?style=for-the-badge&logo=googlechrome&logoColor=white)](https://developer.chrome.com/docs/extensions/)
+<img src="public/favicon.svg" alt="" width="72">
 
-**StyleScope** is a powerful Chrome Extension that instantly inspects any webpage's design system — analyzing typography, color palettes, and font usage in real time 🎨. A live sidebar gives you a complete breakdown of every color and font used on the page, plus an instant color picker to sample any pixel on screen.
+# HueScope
 
-## ✨ Features
+**Read how any web page is styled, right from the side panel.**
 
-- 🖍️ **Instant Color Picker**: Sample any color anywhere on the page with a single click
-- 🎨 **Full Color Palette**: Displays all colors used on the page — backgrounds, text, borders, and more
-- 🔤 **Typography Inspector**: Lists every font family, font size, font weight, and line height detected
-- 📐 **Live Sidebar**: Clean, non-intrusive sidebar overlaid on the current page
-- ⚡ **Auto-Updates**: Automatically re-analyzes when the page content changes (via MutationObserver)
-- 📋 **One-Click Copy**: Copy any HEX, RGB, or HSL color value instantly
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Manifest V3](https://img.shields.io/badge/chrome-manifest%20v3-4285f4)](public/manifest.json)
 
-## 📸 Screenshot
+</div>
 
-![Screenshot](./assets/screenshot.png)
+HueScope is a Chrome side-panel extension for designers and front-end developers. Open any site, press **Scan this page**, and read how it is styled: the color palette ranked by use, the fonts and sizes, text contrast against WCAG, and the images and SVG icons. Pick a color or inspect an element to get exact values, then copy them as CSS, Tailwind or JSON. It reads the page locally and sends nothing anywhere.
 
-## ⚙️ Installation
+## Features
 
-**1. Install dependencies**
+- 🎨 **Color palette** ranked by use, with copy and export as CSS, Tailwind, JSON or an image
+- 💧 **Color picker** to pick any color on the page, with HEX, RGB and HSL
+- 🔤 **Fonts** used on the page, with the top three by share of text, and their sizes
+- 🔍 **Inspect** any element to read its styles and box model, and copy them as CSS
+- 🖼️ **Assets**: Preview the page's images and SVG icons, filter them, and download one or all as a ZIP
+- ♿ **Contrast** checks against WCAG AA and AAA, with failing pairs highlighted on the page
+- 🔄 **Live updates**: The panel re-scans on its own when the page changes
+- ⌨️ **Shortcuts**: `Alt+Shift+H` opens the panel, and `P` starts the color picker
+- 📍 **Highlight on page**: Jump to the first element that uses a color or a font
 
-```bash
-npm install
+<table>
+  <tr>
+    <td align="center" valign="top">
+      <img src="docs/previews/landing.png" alt="HueScope landing screen with the feature list and the Scan this page button" width="260"><br>
+      🏠 Landing screen
+    </td>
+    <td align="center" valign="top">
+      <img src="docs/previews/colors.png" alt="Colors tab with the color picker and the page palette after a scan" width="260"><br>
+      🎨 Colors tab
+    </td>
+    <td align="center" valign="top">
+      <img src="docs/previews/font.png" alt="Font tab listing the font families and sizes found on the page" width="260"><br>
+      🔤 Font tab
+    </td>
+  </tr>
+  <tr>
+    <td align="center" valign="top">
+      <img src="docs/previews/inspect.png" alt="Inspect tab showing the computed styles of a clicked heading" width="260"><br>
+      🔍 Inspect tab
+    </td>
+    <td align="center" valign="top">
+      <img src="docs/previews/assets.png" alt="Assets tab with the images and SVG icons found on the page" width="260"><br>
+      🖼️ Assets tab
+    </td>
+    <td align="center" valign="top">
+      <img src="docs/previews/contrast.png" alt="Contrast tab listing text color pairs with their WCAG results" width="260"><br>
+      ♿ Contrast tab
+    </td>
+  </tr>
+</table>
+
+## Tech Stack
+
+![Stack](https://skillicons.dev/icons?i=react,ts,vite,tailwind,chrome)
+
+| Role | Tech |
+| --- | --- |
+| UI | React 18, Tailwind CSS 3 |
+| Extension | Chrome Manifest V3, side panel, content script |
+| Tooling | TypeScript, Vite, ESLint, pnpm |
+
+## Try it out
+
+No clone or build needed:
+
+1. **[Download HueScope-v1.2.5.zip](https://github.com/thefaraazansari/huescope/raw/main/HueScope-v1.2.5.zip)** and unzip it.
+2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the unzipped folder.
+3. Open any web page, click the HueScope icon, then press **Scan this page**.
+
+## Quick Start
+
+1. Clone the repo and enter it:
+
+```sh
+git clone https://github.com/thefaraazansari/huescope.git
+cd huescope
 ```
 
-**2. Build the extension**
+2. Install dependencies and build:
 
-```bash
-npm run build
+```sh
+pnpm i && pnpm build
 ```
 
-This compiles TypeScript, processes Tailwind CSS, and outputs the final extension to the `/dist` folder.
+3. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the `dist/` folder.
 
-**3. Load the extension in Chrome**
+4. Open any web page, click the HueScope icon to open the side panel, then press **Scan this page**.
 
-1. Open Chrome and navigate to `chrome://extensions/`
-2. Enable **Developer Mode** (toggle in the top-right corner)
-3. Click **"Load unpacked"**
-4. Select the `/dist` folder from the project directory
+## Scripts
 
-**4. You're all set! 🎉**
+| Command | What it does |
+| --- | --- |
+| `pnpm dev` | Start the Vite dev server |
+| `pnpm build` | Type-check and build into `dist/` |
+| `pnpm lint` | Lint with ESLint |
+| `pnpm test` | Run the unit tests |
 
-Click the StyleScope icon in your Chrome toolbar on any webpage to open the sidebar and start inspecting.
+After changing code, run `pnpm build` and press reload on the extension in `chrome://extensions`.
 
-Made with ❤️ by **Faraaz Ansari**
+## Permissions
+
+| Permission | Why |
+| --- | --- |
+| `sidePanel` | Show HueScope beside the page |
+| `activeTab`, `tabs` | Find the tab to scan and read its title and icon |
+| `scripting`| Read computed styles and draw highlights on the page |
+| `storage` | Remember your recent color picks |
+
+## License
+
+[MIT](LICENSE) © 2026 Faraaz Ansari
+
+---
+
+<div align="center">⭐ Star the repo if HueScope saved you a trip to DevTools · Made with ❤️ by <a href="https://github.com/thefaraazansari">Faraaz Ansari</a></div>

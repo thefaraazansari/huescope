@@ -1,34 +1,42 @@
 {
     "manifest_version": 3,
-    "name": "Stylus.ui",
+    "name": "HueScope",
     "version": "1.2.5",
-    "description": "Stylus.ui analyzes the current webpage's typography and color palette and provides an instant color picker anywhere on the page.",
+    "description": "Read how any web page is styled: colors, fonts, element styles, assets and WCAG contrast, with a color picker and export.",
     "side_panel": {
       "default_path": "index.html"
     },
     "icons": {
-    "16": "favicon.png",
-    "48": "favicon.png",
+    "16": "icon-16.png",
+    "32": "icon-32.png",
+    "48": "icon-48.png",
     "128": "favicon.png"
   },
   "action": {
     "default_icon": {
-      "16": "favicon.png",
-      "48": "favicon.png",
+      "16": "icon-16.png",
+      "32": "icon-32.png",
+      "48": "icon-48.png",
       "128": "favicon.png"
     },
-    "default_title": "Stylus.ui"
+    "default_title": "HueScope"
   },
     "content_scripts": [
     {
       "js": ["content.js"],
-      "matches": ["http://*/*", "https://*/*", "file:///*", "<all_urls>"]
+      "matches": ["<all_urls>"]
     }
     ],
     "background": {
       "service_worker": "background.js"
     },
-    "permissions": ["sidePanel", "activeTab", "scripting", "tabs"],
+    "commands": {
+      "open-panel": {
+        "suggested_key": { "default": "Alt+Shift+H" },
+        "description": "Open HueScope"
+      }
+    },
+    "permissions": ["sidePanel", "activeTab", "scripting", "tabs", "storage"],
     "host_permissions": ["<all_urls>"]
   }
   

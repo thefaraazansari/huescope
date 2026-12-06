@@ -2,9 +2,7 @@ import Colors from "./Colors";
 
 const App = () => {
   return (
-    <>
-      <Colors />
-    </>
+    <Colors />
   );
 };
 

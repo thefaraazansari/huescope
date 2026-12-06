@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#172d6a" />
+      <stop offset="1" stop-color="#0c1737" />
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="28" fill="url(#tile)" />
+  <g fill="none" stroke-width="20.5" stroke-dasharray="61.15 207.45">
+    <circle cx="64" cy="64" r="42.75" stroke="#8fb0f0" transform="rotate(-85.98 64 64)" />
+    <circle cx="64" cy="64" r="42.75" stroke="#4f8cff" transform="rotate(4.02 64 64)" />
+    <circle cx="64" cy="64" r="42.75" stroke="#1f6ae6" transform="rotate(94.02 64 64)" />
+    <circle cx="64" cy="64" r="42.75" stroke="#cfdcf3" transform="rotate(184.02 64 64)" />
+  </g>
+  <circle cx="64" cy="64" r="17" fill="#fff" />
+</svg>

@@ -2,15 +2,70 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: "Familjen Grotesk";
+  font-style: normal;
+  font-weight: 400 700;
+  font-display: swap;
+  src: url("./assets/fonts/familjen-grotesk-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@layer base {
+  :root {
+    color-scheme: light;
+    --ink: 11 23 54;
+    --surface: 244 247 252;
+    --card: 255 255 255;
+    --accent: 9 87 208;
+    --soft: 238 244 254;
+    --soft-hover: 217 231 253;
+  }
+  body {
+    @apply bg-surface text-ink antialiased;
+  }
+  ::selection {
+    background: rgb(var(--accent) / 0.22);
+  }
+  :focus-visible {
+    @apply outline outline-2 outline-offset-2 outline-brand;
+  }
+}
+
+@layer components {
+  .card {
+    @apply rounded-2xl border border-ink/[0.07] bg-card p-4 shadow-[0_1px_2px_rgb(11_23_54/0.06),0_8px_24px_-12px_rgb(11_23_54/0.12)];
+  }
+  .label {
+    @apply text-[11px] font-semibold uppercase tracking-wider text-ink/70;
+  }
+  /* Translucent chrome that content scrolls under */
+  .material {
+    background: rgb(var(--card) / 0.72);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+  .chip {
+    @apply min-h-7 max-w-full break-words rounded-full bg-soft px-3 py-1.5 text-xs font-medium text-accent hover:bg-soft-hover;
+  }
+  /* Shows transparent and white assets on any background */
+  .checkerboard {
+    background: repeating-conic-gradient(#d5d9e2 0 25%, #f1f3f7 0 50%) 0 0 / 14px 14px;
+  }
+  /* Feedback on pointer-down */
+  .press {
+    transition: transform 100ms ease-out, background-color 150ms ease-out, box-shadow 150ms ease-out;
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+}
+
 @layer utilities {
   .animate-fade-in {
-    animation: fadeIn 0.8s ease-out forwards;
+    animation: fadeInUp 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
   .animate-fade-in-up {
-    animation: fadeInUp 0.8s ease-out forwards;
-  }
-  .animate-float {
-    animation: float 3s ease-in-out infinite;
+    animation: fadeInUp 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   }
 }
 
@@ -19,18 +74,53 @@
   to { opacity: 1; }
 }
 
+/* `translate` composes with Tailwind's transform utilities instead of replacing them */
 @keyframes fadeInUp {
   from {
     opacity: 0;
-    transform: translateY(20px);
+    translate: 0 12px;
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    translate: 0 0;
   }
 }
 
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
+@media (prefers-reduced-motion: reduce) {
+  .animate-fade-in,
+  .animate-fade-in-up {
+    animation-name: fadeIn;
+  }
+  .press:active {
+    transform: none;
+    opacity: 0.7;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .material {
+    background: rgb(var(--card));
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .material {
+    background: rgb(var(--card));
+  }
+  .card {
+    border-color: rgb(var(--ink));
+  }
+}
+
+/* Landing: chips set into the chart one by one, lightest first */
+@keyframes chip-set {
+  from { opacity: 0; transform: scale(0.82); }
+}
+.chip-set {
+  animation: chip-set 460ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+  animation-delay: calc(var(--i) * 26ms + 120ms);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chip-set { animation: none; }
 }

@@ -1,368 +1,217 @@
-/* eslint-disable @typescript-eslint/no-explicit-any */
-import { useEffect, useState } from "react";
-import { checkForOpacity, hexToHSL, hexToRgb } from "../utils";
-import { ColorPickerIcon, ReloadIcon } from "./assets/assets";
-import logo from "../src/assets/logo.svg";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { buildPalette, pairKey } from "../utils";
+import ColorsPanel from "./ColorsPanel";
+import Landing from "./Landing";
+import { activeTab, downloadAsset, downloadAssetsZip, sendToTab, type Asset, type Inspected, type Scan } from "./page";
+import { AssetsPanel, ContrastPanel, InspectPanel, TypePanel } from "./panels";
 
-interface EyeDropper {
-  open(): Promise<{ sRGBHex: string }>;
-}
-
-declare const EyeDropper: {
-  prototype: EyeDropper;
-  new (): EyeDropper;
-};
+const views = ["Colors", "Font", "Inspect", "Assets", "Contrast"] as const;
+type View = (typeof views)[number];
 
 const Colors = () => {
-  const [title, setTitle] = useState("");
-  const [color, setColor] = useState("#000000");
-  const [colorArray, setColorArray] = useState<string[]>([]);
-  const [fontSizeArray, setFontSizeArray] = useState([]);
-  const [fontFamilyArray, setFontFamilyArray] = useState([]);
-  const [copiedItem, setCopiedItem] = useState<string | null>(null);
-
   const [isScan, setIsScan] = useState(false);
-  const [animate, setAnimate] = useState(false);
+  const [view, setView] = useState<View>("Colors");
+  const [scan, setScan] = useState<Scan | null>(null);
+  const [status, setStatus] = useState("Scanning…");
+  const [favicon, setFavicon] = useState<string | null>(null);
+  const [toast, setToast] = useState<string | null>(null);
+  const [highlighted, setHighlighted] = useState<string | null>(null);
+  const [inspecting, setInspecting] = useState(false);
+  const [element, setElement] = useState<Inspected | null>(null);
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text).then(() => {
-      setCopiedItem(text);
-      setTimeout(() => setCopiedItem(null), 2000);
-    });
-  };
+  const toastTimer = useRef<number>();
+  const latestScan = useRef(0);
+  const highlightTab = useRef<number | null>(null);
+  const inspectTab = useRef<number | null>(null);
 
-  const eyeDropper = new EyeDropper();
-
-  const checkFgColor = () => {
-    if (!("EyeDropper" in window)) {
-      console.log("EyeDropper not supported");
-      return;
-    }
-
-    eyeDropper
-      .open()
-      .then((colorSelectionResult: any) => {
-        setColor(colorSelectionResult.sRGBHex);
-      })
-      .catch((error: any) => {
-        console.error(error);
-      });
-  };
-
-  const fetchColors = () => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      const tab = tabs[0];
-      const tabId = tab?.id;
-      const url = tab?.url || "";
-
-      if (!tabId || !url.match(/^(http|https|file):/)) {
-        console.warn("Cannot extract from this URL:", url);
-        return;
-      }
-
-      chrome.tabs.sendMessage(tabId, { action: "COLOR" }, (response) => {
-        if (chrome.runtime.lastError) {
-          // console.warn("Connection failed, attempting re-injection...");
-          
-          chrome.scripting.executeScript(
-            {
-              target: { tabId },
-              files: ["content.js"],
-            },
-            () => {
-              if (chrome.runtime.lastError) {
-                console.error("Injection failed:", chrome.runtime.lastError.message);
-                return;
-              }
-              
-              // Small delay to let the content script initialize its listener
-              setTimeout(() => {
-                chrome.tabs.sendMessage(tabId, { action: "COLOR" }, (innerResponse) => {
-                  if (chrome.runtime.lastError) {
-                    console.error("Retry failed:", chrome.runtime.lastError.message);
-                  } else if (innerResponse) {
-                    updateData(innerResponse);
-                  }
-                });
-              }, 100);
-            }
-          );
-        } else if (response) {
-          updateData(response);
-        }
-      });
-    });
-  };
-
-  const updateData = (response: any) => {
-    setTitle(response?.title || "");
-    setFontSizeArray(response?.fontSizeArray || []);
-    setFontFamilyArray(response?.fontFamilyArray || []);
-    
-    const uniqueColors = Array.from(
-      new Set([
-        ...(response?.textColorArray || []),
-        ...(response?.backgroundColorArray || []),
-      ])
-    );
-
-    // Sort colors in desc order based on their hex representation
-    uniqueColors.sort((a, b) => {
-      const hexA = checkForOpacity(a);
-      const hexB = checkForOpacity(b);
-      return hexB.localeCompare(hexA);
-    });
-
-    setColorArray(uniqueColors);
-  };
-
-  useEffect(() => {
-    if (isScan) {
-      fetchColors();
-
-      const handleTabUpdate = (_tabId: number, changeInfo: chrome.tabs.TabChangeInfo, tab: chrome.tabs.Tab) => {
-        if (tab.active && changeInfo.status === "complete") {
-          fetchColors();
-        }
-      };
-
-      chrome.tabs.onUpdated.addListener(handleTabUpdate);
-
-      return () => {
-        chrome.tabs.onUpdated.removeListener(handleTabUpdate);
-      };
-    }
-  }, [isScan]);
-
-  useEffect(() => {
-    setAnimate(true);
+  const notify = useCallback((text: string) => {
+    setToast(text);
+    window.clearTimeout(toastTimer.current);
+    toastTimer.current = window.setTimeout(() => setToast(null), 2000);
   }, []);
 
-  if (!isScan) {
-    return (
-      <div className="relative flex flex-col items-center justify-center w-[360px] h-screen bg-white overflow-hidden">
-        <div className="absolute top-[-10%] left-[-10%] w-[120%] h-[40%] bg-neutral-50 rounded-[100%] blur-3xl opacity-50" />
+  const copy = (text: string, label = text) => {
+    navigator.clipboard
+      .writeText(text)
+      .then(() => notify(`Copied ${label}`))
+      .catch(() => notify("Could not copy"));
+  };
 
-        <div className={`flex flex-col items-center gap-8 z-10 ${animate ? "animate-fade-in" : "opacity-0"}`}>
-          <div className="relative">
-            <img
-              src={logo}
-              alt="Logo"
-              className={`w-32 h-32 transition-all duration-1000 ease-in-out ${
-                animate ? "animate-float" : ""
-              }`}
-            />
-            <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 w-12 h-1 bg-neutral-200 rounded-full blur-sm opacity-50" />
-          </div>
+  // Removes highlight and inspector overlays from whichever tab has them
+  const resetPageTools = useCallback(() => {
+    const clear = (tabId: number | null, action: string) => {
+      // The tab may be closed or navigated, which already removed the overlay
+      if (tabId !== null) chrome.tabs.sendMessage(tabId, { action }).catch(() => {});
+    };
+    clear(highlightTab.current, "CLEAR_HIGHLIGHT");
+    clear(inspectTab.current, "INSPECT_STOP");
+    highlightTab.current = inspectTab.current = null;
+    setHighlighted(null);
+    setInspecting(false);
+  }, []);
 
-          <div className="flex flex-col items-center text-center px-6">
-            <h1 
-              className={`text-5xl font-bold font-montserrat tracking-tight text-neutral-900 mb-2 transition-all duration-700 delay-300 ${
-                animate ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
-              }`}
-            >
-              stylus.ui
-            </h1>
-            <p 
-              className={`text-sm font-medium text-neutral-500 uppercase tracking-widest transition-all duration-700 delay-500 ${
-                animate ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
-              }`}
-            >
-              see • style • simplify
-            </p>
-          </div>
+  const rescan = useCallback(async () => {
+    const id = ++latestScan.current;
+    try {
+      const tab = await activeTab();
+      if (!tab?.id || !/^(https?|file):/.test(tab.url ?? "")) throw new Error(`Unsupported URL: ${tab?.url}`);
+      const result = await sendToTab<Scan>(tab.id, { action: "COLOR" });
+      // A newer scan (tab switch) wins over a slow older one
+      if (id !== latestScan.current) return;
+      setScan(result);
+      setStatus(result.title || tab.url || "");
+      setFavicon(tab.favIconUrl || null);
+    } catch (error) {
+      console.warn(error);
+      if (id !== latestScan.current) return;
+      setScan(null);
+      setStatus("Cannot read this page");
+      setFavicon(null);
+    }
+  }, []);
 
-          <button
-            onClick={() => setIsScan(true)}
-            className={`mt-4 group relative h-12 px-8 font-semibold text-base rounded-full text-white bg-neutral-900 transition-all duration-700 delay-700 hover:bg-neutral-800 hover:scale-105 active:scale-95 shadow-xl hover:shadow-neutral-200 flex items-center gap-2 overflow-hidden ${
-              animate ? "translate-y-0 opacity-100" : "translate-y-4 opacity-0"
-            }`}
-          >
-            <span className="relative z-10 transition-transform duration-300">
-              Let's Begin
-            </span>
-          </button>
-        </div>
+  useEffect(() => {
+    if (!isScan) return;
+    rescan();
 
-        <div 
-          className={`absolute bottom-8 text-xs text-neutral-400 transition-all duration-700 delay-1000 ${
-            animate ? "opacity-100" : "opacity-0"
-          }`}
-        >
-          v1.2.5
-        </div>
-      </div>
-    );
-  }
+    const switched = () => {
+      resetPageTools();
+      setElement(null);
+      rescan();
+    };
+    const updated = (tabId: number, change: chrome.tabs.TabChangeInfo, tab: chrome.tabs.Tab) => {
+      if (!tab.active || change.status !== "complete") return;
+      if (tabId === highlightTab.current || tabId === inspectTab.current) resetPageTools();
+      rescan();
+    };
+    const message = (data: { action?: string; element?: Inspected | null }, sender: chrome.runtime.MessageSender) => {
+      // The page changed after a scan, for example a single-page app moved to a new view
+      if (data.action === "PAGE_CHANGED" && sender.tab?.active) rescan();
+      if (data.action !== "INSPECTED" || sender.tab?.id !== inspectTab.current) return;
+      inspectTab.current = null;
+      setInspecting(false);
+      if (data.element) setElement(data.element);
+    };
+
+    chrome.tabs.onActivated.addListener(switched);
+    chrome.tabs.onUpdated.addListener(updated);
+    chrome.runtime.onMessage.addListener(message);
+    return () => {
+      chrome.tabs.onActivated.removeListener(switched);
+      chrome.tabs.onUpdated.removeListener(updated);
+      chrome.runtime.onMessage.removeListener(message);
+    };
+  }, [isScan, rescan, resetPageTools]);
+
+  // id marks the active card; message tells the page what to outline
+  const toggleHighlight = async (id: string, message: object) => {
+    const wasActive = highlighted === id;
+    resetPageTools();
+    if (wasActive) return;
+    try {
+      const tabId = (await activeTab())?.id;
+      if (!tabId) throw new Error("No active tab");
+      const { count } = await sendToTab<{ count: number }>(tabId, message);
+      highlightTab.current = tabId;
+      setHighlighted(id);
+      notify(`Highlighted ${count} element${count === 1 ? "" : "s"}`);
+    } catch {
+      notify("Cannot highlight on this page");
+    }
+  };
+
+  const toggleInspect = async () => {
+    const wasInspecting = inspecting;
+    resetPageTools();
+    if (wasInspecting) return;
+    try {
+      const tabId = (await activeTab())?.id;
+      if (!tabId) throw new Error("No active tab");
+      inspectTab.current = tabId;
+      await sendToTab(tabId, { action: "INSPECT_START" });
+      setInspecting(true);
+    } catch {
+      inspectTab.current = null;
+      notify("Cannot inspect this page");
+    }
+  };
+
+  const downloadAll = async (list: Asset[]) => {
+    const { saved, missed } = await downloadAssetsZip(list.map((asset) => asset.url));
+    notify(saved === 0 ? "Could not download these files" : missed ? `Saved ${saved} files, ${missed} could not be fetched` : `Saved ${saved} files`);
+  };
+
+  const palette = useMemo(() => buildPalette(scan?.colorCounts ?? {}), [scan]);
+
+  // Tab switch or leaving the landing starts at the top
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [view, isScan]);
+
+  if (!isScan) return <Landing onStart={() => setIsScan(true)} />;
 
   return (
-    <div
-      className='flex flex-col gap-6 w-[360px] p-4 bg-neutral-100'
-    >
-      <div className="flex items-center gap-3">
-        <p className="flex flex-1 items-center bg-white text-neutral-800 border border-neutral-800 rounded-lg font-medium text-sm px-4 py-2">
-          {title}
-        </p>
-        <button
-          onClick={fetchColors}
-          className="flex items-center justify-center h-9 w-9 bg-white text-neutral-800 border border-neutral-800 rounded-full"
+    <div className="flex min-h-screen w-full min-w-[320px] flex-col">
+      <header className="material sticky top-0 z-40 border-b border-ink/10 px-4 pb-3 pt-3">
+        <div className="flex items-center gap-3">
+          {favicon && <img src={favicon} alt="" onError={() => setFavicon(null)} className="h-7 w-7 shrink-0 rounded" />}
+          <h1 className="min-w-0 flex-1 truncate text-sm font-semibold" title={status}>{status}</h1>
+          <button onClick={rescan} aria-label="Reload" className="press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-soft text-accent hover:bg-soft-hover">
+              <svg
+              xmlns="http://www.w3.org/2000/svg"
+              height="20px"
+              viewBox="0 -960 960 960"
+              width="20px"
+              fill="currentColor"
+            >
+              <path d="M480-160q-134 0-227-93t-93-227q0-134 93-227t227-93q69 0 132 28.5T720-690v-110h80v280H520v-80h168q-32-56-87.5-88T480-720q-100 0-170 70t-70 170q0 100 70 170t170 70q77 0 139-44t87-116h84q-28 106-114 173t-196 67Z" />
+            </svg>
+          </button>
+        </div>
+        <nav
+          role="tablist"
+          aria-label="Sections"
+          className="mt-3 flex rounded-full bg-ink/[0.06] p-0.5"
+          onKeyDown={(e) => {
+            const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+            const next = e.key === "Home" ? 0 : e.key === "End" ? views.length - 1 : step && (views.indexOf(view) + step + views.length) % views.length;
+            if (next === undefined) return;
+            e.preventDefault();
+            setView(views[next]);
+            e.currentTarget.querySelectorAll("button")[next].focus();
+          }}
         >
-          {ReloadIcon}
-        </button>
-      </div>
+          {views.map((name) => (
+            <button
+              key={name}
+              role="tab"
+              onClick={() => setView(name)}
+              aria-selected={view === name}
+              tabIndex={view === name ? 0 : -1}
+              className={`press h-8 flex-1 rounded-full pb-0.5 text-xs font-semibold ${view === name ? "bg-card text-ink shadow-sm" : "text-ink/70 hover:text-ink"}`}
+            >
+              {name}
+            </button>
+          ))}
+        </nav>
+      </header>
 
-      <div className="flex flex-col gap-2 p-4 bg-white border border-neutral-200 rounded-lg shadow-lg">
-      <p className="text-sm font-semibold text-neutral-900">
-        Now any color is yours!
-      </p>
-          <div className="flex gap-4">
-            <div className="relative group">
-              <button
-                onClick={() => {
-                  checkFgColor();
-                }}
-                className="flex items-center justify-center h-[105px] w-[120px] border border-neutral-300 rounded-lg transition-transform active:scale-95 shadow-sm hover:shadow-md"
-                aria-label="Color Picker"
-                style={{
-                  backgroundColor: color,
-                }}
-              >
-                {ColorPickerIcon}
-              </button>
-            </div>
+      <main key={view} className="flex flex-1 animate-fade-in flex-col gap-3 p-4">
+        {view === "Colors" && <ColorsPanel palette={palette} title={status} highlighted={highlighted} onHighlight={(color) => toggleHighlight(color.hex, { action: "HIGHLIGHT", colors: color.raw })} copy={copy} notify={notify} />}
+        {view === "Font" && <TypePanel scan={scan} copy={copy} highlighted={highlighted} onHighlight={(family) => toggleHighlight(`font:${family}`, { action: "HIGHLIGHT_FONT", family })} />}
+        {view === "Inspect" && <InspectPanel inspecting={inspecting} element={element} onToggle={toggleInspect} copy={copy} />}
+        {view === "Contrast" && <ContrastPanel pairs={scan?.colorPairs ?? []} highlighted={highlighted} onHighlight={(pair) => toggleHighlight(pairKey(pair), { action: "HIGHLIGHT_PAIR", key: pairKey(pair) })} />}
+        {view === "Assets" && <AssetsPanel assets={scan?.assets ?? []} onDownload={(url, i) => downloadAsset(url, i).catch(() => notify("Could not download this file"))} onDownloadAll={downloadAll} />}
+      </main>
 
-            <div className="flex flex-col gap-2 justify-center">
-              <button
-                onClick={() => copyToClipboard(color.toUpperCase())}
-                className="flex gap-2 items-center hover:bg-neutral-50 p-1 rounded transition-colors group text-left"
-              >
-                <p className="text-sm w-7 text-neutral-800 font-semibold">Hex</p>
-                <span className="w-fit bg-neutral-200 text-neutral-800 font-medium rounded-lg text-center px-2.5 py-1.5 text-xs group-hover:bg-neutral-300 transition-colors">
-                  {color.toUpperCase()}
-                </span>
-              </button>
-
-              <button
-                onClick={() =>
-                  copyToClipboard(
-                    `rgb(${hexToRgb(color)?.r}, ${hexToRgb(color)?.g}, ${
-                      hexToRgb(color)?.b
-                    })`
-                  )
-                }
-                className="flex gap-2 items-center hover:bg-neutral-50 p-1 rounded transition-colors group text-left"
-              >
-                <p className="text-sm w-7 text-neutral-800 font-semibold">RGB</p>
-                <span className="w-fit bg-neutral-200 text-neutral-800 font-medium rounded-lg text-center px-2.5 py-1.5 text-xs group-hover:bg-neutral-300 transition-colors">
-                  {`(${hexToRgb(color)?.r}, ${hexToRgb(color)?.g}, ${
-                    hexToRgb(color)?.b
-                  })`}
-                </span>
-              </button>
-
-              <button
-                onClick={() =>
-                  copyToClipboard(
-                    `hsl(${hexToHSL(color)?.h}, ${hexToHSL(color)?.h}%, ${
-                      hexToHSL(color)?.l
-                    }%)`
-                  )
-                }
-                className="flex gap-2 items-center hover:bg-neutral-50 p-1 rounded transition-colors group text-left"
-              >
-                <p className="text-sm w-7 text-neutral-800 font-semibold">HSL</p>
-                <span className="w-fit bg-neutral-200 text-neutral-800 font-medium rounded-lg text-center px-2.5 py-1.5 text-xs group-hover:bg-neutral-300 transition-colors">
-                  {`(${hexToHSL(color)?.h}, ${hexToHSL(color)?.h}%, ${
-                    hexToHSL(color)?.l
-                  }%)`}
-                </span>
-              </button>
-            </div>
+      {/* Live region stays mounted so screen readers announce messages */}
+      <div role="status" className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center px-4">
+        {toast && (
+          <div className="animate-fade-in-up max-w-full truncate rounded-full bg-ink/90 px-4 py-2 text-sm font-medium text-surface shadow-2xl backdrop-blur-xl">
+            {toast}
           </div>
-      </div>
-
-
-      {fontSizeArray?.length > 0 && (
-        <div className="flex flex-col gap-3 p-4 bg-white rounded-lg border border-neutral-200 shadow-lg">
-          <p className="text-sm text-neutral-800 font-semibold">Font Sizes</p>
-          <div className="flex flex-wrap gap-2 text-xs" role="list">
-            {fontSizeArray.map((fontSize) => (
-              <div
-                key={fontSize}
-                className="font-medium rounded-lg text-center py-1.5 px-3 transition-all duration-300 bg-neutral-800 text-white"
-                role="listitem"
-              >
-                {fontSize}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {fontFamilyArray?.length > 0 && (
-        <div className="flex flex-col gap-3 p-4 bg-white rounded-lg border border-neutral-200 shadow-lg">
-          <p className="text-sm text-neutral-800 font-semibold">Font Families</p>
-          <div className="flex flex-wrap gap-2 text-xs" role="list">
-            {fontFamilyArray.map((fontFamily) => (
-              <div
-                key={fontFamily}
-                className="font-medium text-md rounded-lg text-center py-1.5 px-3 transition-all duration-300 bg-neutral-800 text-white"
-                role="listitem"
-                style={{ fontFamily: fontFamily }}
-              >
-                {fontFamily}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      <div className="flex flex-col gap-4 rounded-lg">
-        <p className="text-sm text-neutral-900 font-semibold px-4">Color Palette</p>
-
-        {colorArray?.length > 0 && (
-            <div className="flex flex-wrap justify-center gap-6" role="list">
-              {colorArray.map((color) => (
-                <button
-                  key={color}
-                  onClick={() => copyToClipboard(checkForOpacity(color).toUpperCase())}
-                  className="group flex flex-col w-[140px] h-[98px] gap-[2px] shadow-sm hover:shadow-lg items-center border border-neutral-300 rounded-lg transition-all active:scale-95"
-                  role="listitem"
-                >
-                  <div
-                    className="h-[70px] w-full rounded-lg rounded-b-none"
-                    style={{
-                      backgroundColor: color,
-                      border: `1px solid ${color}`,
-                      borderBottom: `1px solid #e5e7eb`,
-                    }}
-                  ></div>
-                  <p className="w-full text-center text-xs rounded-lg rounded-t-none bg-white text-neutral-950 p-1 group-hover:bg-neutral-50 transition-colors">
-                    {checkForOpacity(color).toUpperCase()}
-                  </p>
-                </button>
-              ))}
-            </div>
         )}
       </div>
-
-      {/* Copy Notification Toast */}
-      {copiedItem && (
-        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 animate-fade-in-up bg-neutral-900 text-white px-4 py-2 rounded-full text-sm font-medium shadow-2xl z-50 flex items-center gap-2">
-          Copied: {copiedItem}
-        </div>
-      )}
-
-      <p className="text-center mt-4">
-        Made with ❤️ by{" "}
-        <a
-          href="https://github.com/thefaraazansari"
-          target="_blank"
-          className="font-semibold underline"
-        >
-          Faraaz Ansari
-        </a>
-      </p>
     </div>
   );
 };
