@@ -1,4 +1,3 @@
-import type { ColorPair } from "../utils";
 import { createZip } from "./zip";
 
 export interface Asset {
@@ -11,7 +10,6 @@ export interface Asset {
 export interface Scan {
   title: string;
   colorCounts: Record<string, number>;
-  colorPairs: ColorPair[];
   fontSizeArray: string[];
   fontUsage: { family: string; percent: number }[];
   fontFamilyArray: string[];

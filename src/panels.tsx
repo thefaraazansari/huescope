@@ -1,18 +1,15 @@
 import { useState } from "react";
-import { checkContrast, pairKey, type ColorPair } from "../utils";
 import type { Asset, Inspected, Scan, Sides } from "./page";
-import { Card, Empty, TargetIcon } from "./ui";
+import { Card, Empty } from "./ui";
 
 type Copy = (text: string, label?: string) => void;
 
 interface TypeProps {
   scan: Scan | null;
   copy: Copy;
-  highlighted: string | null;
-  onHighlight: (family: string) => void;
 }
 
-export const TypePanel = ({ scan, copy, highlighted, onHighlight }: TypeProps) => (
+export const TypePanel = ({ scan, copy }: TypeProps) => (
   <>
     {scan && scan.fontUsage.length > 0 && (
       <Card title="Most Used">
@@ -45,22 +42,11 @@ export const TypePanel = ({ scan, copy, highlighted, onHighlight }: TypeProps) =
                 <button
                   onClick={() => copy(item)}
                   aria-label={`Copy ${item}`}
-                  className={`press min-h-7 break-words rounded-full py-1.5 pl-3 text-xs font-medium text-accent hover:bg-soft-hover ${family ? "pr-1.5" : "pr-3"}`}
+                  className={`press min-h-7 break-words rounded-full px-3 py-1.5 text-xs font-medium text-accent hover:bg-soft-hover`}
                   style={family ? { fontFamily: item } : undefined}
                 >
                   {item}
                 </button>
-                {family && (
-                  <button
-                    onClick={() => onHighlight(item)}
-                    aria-pressed={highlighted === `font:${item}`}
-                    aria-label={`Highlight ${item} on the page`}
-                    title="Highlight on page"
-                    className={`press mr-1 flex h-6 w-6 shrink-0 items-center justify-center rounded-full ${highlighted === `font:${item}` ? "bg-brand text-white" : "text-accent hover:bg-soft-hover"}`}
-                  >
-                    <TargetIcon />
-                  </button>
-                )}
               </li>
             ))}
           </ul>
@@ -150,54 +136,6 @@ const BoxModel = ({ box }: { box: Inspected["box"] }) => {
     <div role="img" aria-label={`Box model: margin ${box.margin.join(" ")}, border ${box.border.join(" ")}, padding ${box.padding.join(" ")}, content ${box.width} by ${box.height}`}>
       {layer(0)}
     </div>
-  );
-};
-
-const PREVIEW = 8;
-
-export const ContrastPanel = ({ pairs, highlighted, onHighlight }: { pairs: ColorPair[]; highlighted: string | null; onHighlight: (pair: ColorPair) => void }) => {
-  const [all, setAll] = useState(false);
-  const results = pairs.map((pair) => ({ pair, ...checkContrast(pair) })).sort((a, b) => a.ratio - b.ratio);
-  const failing = results.filter((r) => r.level === "Fail").length;
-
-  return (
-    <Card title="Contrast (WCAG)">
-      {results.length === 0 ? (
-        <Empty>No text on a solid background found.</Empty>
-      ) : (
-        <>
-          <p className="text-sm font-semibold">
-            {failing === 0 ? `All ${results.length} pairs pass WCAG Level AA` : `${failing} of ${results.length} pairs fail WCAG Level AA`}
-          </p>
-          <Empty>Lowest contrast first. Text over images or gradients is not checked.</Empty>
-          <ul className="flex flex-col gap-2">
-            {(all ? results : results.slice(0, PREVIEW)).map(({ pair, ratio, level, text, background }, i) => (
-              <li key={i}>
-                <button
-                  onClick={() => onHighlight(pair)}
-                  aria-pressed={highlighted === pairKey(pair)}
-                  aria-label={`${level}, ratio ${ratio.toFixed(2)}, ${text} on ${background}. Highlight on the page`}
-                  className={`press flex w-full items-center gap-3 rounded-xl border p-2 text-left hover:bg-soft ${highlighted === pairKey(pair) ? "border-accent ring-2 ring-accent" : "border-ink/10"}`}
-                >
-                  <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-ink/10 text-base font-semibold" style={{ color: text, backgroundColor: background }}>Aa</span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-semibold tabular-nums">{ratio.toFixed(2)}:1</span>
-                    <span className="block truncate text-[11px] tabular-nums text-ink/70">{text} on {background}</span>
-                    <span className="block text-[11px] text-ink/70">{pair.count}× {pair.large ? "Large" : "Normal"} text</span>
-                  </span>
-                  <span className={`rounded-full px-2 pb-[5px] pt-[3px] text-[11px] font-semibold ${level === "Fail" ? "bg-[#b3261e] text-white" : "bg-[#146c2e] text-white"}`}>{level}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          {results.length > PREVIEW && (
-            <button onClick={() => setAll(!all)} className="press chip self-center">
-              {all ? "Show fewer" : `Show all ${results.length}`}
-            </button>
-          )}
-        </>
-      )}
-    </Card>
   );
 };
 

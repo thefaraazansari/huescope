@@ -220,6 +220,9 @@ const ColorsPanel = ({ palette, title, highlighted, onHighlight, copy, notify }:
           <>
             <div className="flex flex-wrap items-center gap-1.5">
               <span className="mr-auto whitespace-nowrap text-xs text-ink/70">Copy as</span>
+              <button onClick={() => savePaletteImage(palette, title).catch(() => notify("Could not save the image"))} className="press chip">
+                Image
+              </button>
               {exportFormats.map((format) => (
                 <button
                   key={format}
@@ -229,9 +232,6 @@ const ColorsPanel = ({ palette, title, highlighted, onHighlight, copy, notify }:
                   {format}
                 </button>
               ))}
-              <button onClick={() => savePaletteImage(palette, title).catch(() => notify("Could not save the image"))} className="press chip">
-                Image
-              </button>
             </div>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(112px,1fr))] gap-3">
               {palette.map((entry) => {

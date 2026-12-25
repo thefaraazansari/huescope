@@ -1,8 +1,8 @@
 {
     "manifest_version": 3,
     "name": "HueScope",
-    "version": "1.2.5",
-    "description": "Read how any web page is styled: colors, fonts, element styles, assets and WCAG contrast, with a color picker and export.",
+    "version": "1.2.6",
+    "description": "Read how any web page is styled: colors, fonts, element styles, and assets, with a color picker and export.",
     "side_panel": {
       "default_path": "index.html"
     },

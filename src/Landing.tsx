@@ -6,7 +6,6 @@ const features = [
   ["Font", "Font families and sizes, top three by use"],
   ["Inspect", "Click any element to read and copy its styles"],
   ["Assets", "Images and SVG icons, saved as a ZIP"],
-  ["Contrast", "WCAG AA and AAA checks on text, with failing pairs highlighted on the page"],
 ];
 
 // Cascade with a specimen card in front: the type sample and its colour on one card

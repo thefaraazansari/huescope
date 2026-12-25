@@ -67,23 +67,6 @@
       .sort((a, b) => a.length - b.length);
   }
 
-  // Background colors from the element upwards, ending at the first opaque one.
-  // Returns null over images or gradients, where contrast cannot be computed.
-  // shortcut: ignores overlapping siblings and element opacity, sample pixels if that matters
-  function backgroundLayers(element) {
-    const layers = [];
-    for (let node = element; node; node = node.parentElement) {
-      const { backgroundColor, backgroundImage } = window.getComputedStyle(node);
-      if (backgroundImage !== "none") return null;
-      if (isTransparent(backgroundColor)) continue;
-      layers.push(backgroundColor);
-      const opaque =
-        !backgroundColor.includes("/") && !backgroundColor.startsWith("rgba");
-      if (opaque) break;
-    }
-    return layers;
-  }
-
   function serializeSvg(svg) {
     const rect = svg.getBoundingClientRect();
     // shortcut: sprite icons (<use>) are skipped, inline the referenced symbol if needed
@@ -124,22 +107,8 @@
     return Array.from(assets.values()).slice(0, MAX_ASSETS);
   }
 
-  // Text color, backgrounds and size class of an element, or null when it has no checkable text
-  function contrastPair(element) {
-    if (!hasText(element)) return null;
-    const { color, fontSize, fontWeight } = window.getComputedStyle(element);
-    if (isTransparent(color)) return null;
-    const backgrounds = backgroundLayers(element);
-    if (!backgrounds) return null;
-    const large =
-      parseFloat(fontSize) >= 24 ||
-      (parseFloat(fontSize) >= 18.66 && Number(fontWeight) >= 700);
-    return { color, backgrounds, large, key: `${color}|${backgrounds.join("|")}|${large}` };
-  }
-
   function extractColors() {
     const colorCounts = {};
-    const pairs = new Map();
     const fontSizes = new Set();
     const fontFamilies = new Set();
     const fontChars = new Map();
@@ -162,12 +131,6 @@
       fontChars.set(primary, (fontChars.get(primary) || 0) + ownTextLength(element));
       if (isTransparent(color)) continue;
       count(color);
-
-      const found = contrastPair(element);
-      if (!found) continue;
-      const pair = pairs.get(found.key) || { color: found.color, backgrounds: found.backgrounds, large: found.large, count: 0 };
-      pair.count += 1;
-      pairs.set(found.key, pair);
     }
 
     const totalChars = Array.from(fontChars.values()).reduce((sum, n) => sum + n, 0);
@@ -179,7 +142,6 @@
     return {
       title: document.title,
       colorCounts,
-      colorPairs: Array.from(pairs.values()),
       fontSizeArray: sortPixelValues(Array.from(fontSizes)),
       fontUsage,
       fontFamilyArray: formatFontFamilies(Array.from(fontFamilies)),
@@ -203,14 +165,6 @@
         (hasText(element) && wanted.has(style.color))
       );
     });
-  }
-
-  function highlightPair(key) {
-    return outline((element) => contrastPair(element)?.key === key);
-  }
-
-  function highlightFont(family) {
-    return outline((element) => hasText(element) && primaryFamily(window.getComputedStyle(element).fontFamily) === family);
   }
 
   function outline(isMatch) {
@@ -354,8 +308,6 @@
       watchPage();
     }
     else if (message.action === "HIGHLIGHT") sendResponse(highlight(message.colors));
-    else if (message.action === "HIGHLIGHT_FONT") sendResponse(highlightFont(message.family));
-    else if (message.action === "HIGHLIGHT_PAIR") sendResponse(highlightPair(message.key));
     else if (message.action === "CLEAR_HIGHLIGHT") {
       clearHighlight();
       sendResponse({});

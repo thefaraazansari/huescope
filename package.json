@@ -1,7 +1,7 @@
 {
   "name": "huescope",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.2.6",
   "type": "module",
   "packageManager": "pnpm@9.4.0",
   "scripts": {

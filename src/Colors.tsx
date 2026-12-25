@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { buildPalette, pairKey } from "../utils";
+import { buildPalette } from "../utils";
 import ColorsPanel from "./ColorsPanel";
 import Landing from "./Landing";
 import { activeTab, downloadAsset, downloadAssetsZip, sendToTab, type Asset, type Inspected, type Scan } from "./page";
-import { AssetsPanel, ContrastPanel, InspectPanel, TypePanel } from "./panels";
+import { AssetsPanel, InspectPanel, TypePanel } from "./panels";
 
-const views = ["Colors", "Font", "Inspect", "Assets", "Contrast"] as const;
+const views = ["Colors", "Font", "Inspect", "Assets"] as const;
 type View = (typeof views)[number];
 
 const Colors = () => {
@@ -198,9 +198,8 @@ const Colors = () => {
 
       <main key={view} className="flex flex-1 animate-fade-in flex-col gap-3 p-4">
         {view === "Colors" && <ColorsPanel palette={palette} title={status} highlighted={highlighted} onHighlight={(color) => toggleHighlight(color.hex, { action: "HIGHLIGHT", colors: color.raw })} copy={copy} notify={notify} />}
-        {view === "Font" && <TypePanel scan={scan} copy={copy} highlighted={highlighted} onHighlight={(family) => toggleHighlight(`font:${family}`, { action: "HIGHLIGHT_FONT", family })} />}
+        {view === "Font" && <TypePanel scan={scan} copy={copy} />}
         {view === "Inspect" && <InspectPanel inspecting={inspecting} element={element} onToggle={toggleInspect} copy={copy} />}
-        {view === "Contrast" && <ContrastPanel pairs={scan?.colorPairs ?? []} highlighted={highlighted} onHighlight={(pair) => toggleHighlight(pairKey(pair), { action: "HIGHLIGHT_PAIR", key: pairKey(pair) })} />}
         {view === "Assets" && <AssetsPanel assets={scan?.assets ?? []} onDownload={(url, i) => downloadAsset(url, i).catch(() => notify("Could not download this file"))} onDownloadAll={downloadAll} />}
       </main>
 

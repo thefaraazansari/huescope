@@ -15,19 +15,18 @@
 
 </div>
 
-HueScope is a Chrome side-panel extension for designers and front-end developers. Open any site, press **Scan this page**, and read how it is styled: the color palette ranked by use, the fonts and sizes, text contrast against WCAG, and the images and SVG icons. Pick a color or inspect an element to get exact values, then copy them as CSS, Tailwind or JSON. It reads the page locally and sends nothing anywhere.
+HueScope is a Chrome side-panel extension for designers and front-end developers. Open any site, press **Scan this page**, and read how it is styled: the color palette ranked by use, the fonts and sizes, and the images and SVG icons. Pick a color or inspect an element to get exact values, then copy them as CSS, Tailwind or JSON. It reads the page locally and sends nothing anywhere.
 
 ## Features
 
-- 🎨 **Color palette** ranked by use, with copy and export as CSS, Tailwind, JSON or an image
+- 🎨 **Color palette** ranked by use, with copy and export as an image, CSS, Tailwind or JSON
 - 💧 **Color picker** to pick any color on the page, with HEX, RGB and HSL
 - 🔤 **Fonts** used on the page, with the top three by share of text, and their sizes
 - 🔍 **Inspect** any element to read its styles and box model, and copy them as CSS
 - 🖼️ **Assets**: Preview the page's images and SVG icons, filter them, and download one or all as a ZIP
-- ♿ **Contrast** checks against WCAG AA and AAA, with failing pairs highlighted on the page
 - 🔄 **Live updates**: The panel re-scans on its own when the page changes
 - ⌨️ **Shortcuts**: `Alt+Shift+H` opens the panel, and `P` starts the color picker
-- 📍 **Highlight on page**: Jump to the first element that uses a color or a font
+- 📍 **Highlight on page**: Jump to the first element that uses a color
 
 <table>
   <tr>
@@ -53,10 +52,6 @@ HueScope is a Chrome side-panel extension for designers and front-end developers
       <img src="docs/previews/assets.png" alt="Assets tab with the images and SVG icons found on the page" width="260"><br>
       🖼️ Assets tab
     </td>
-    <td align="center" valign="top">
-      <img src="docs/previews/contrast.png" alt="Contrast tab listing text color pairs with their WCAG results" width="260"><br>
-      ♿ Contrast tab
-    </td>
   </tr>
 </table>
 
@@ -74,7 +69,7 @@ HueScope is a Chrome side-panel extension for designers and front-end developers
 
 No clone or build needed:
 
-1. **[Download HueScope-v1.2.5.zip](https://github.com/thefaraazansari/huescope/raw/main/HueScope-v1.2.5.zip)** and unzip it.
+1. **[Download HueScope-v1.2.6.zip](https://github.com/thefaraazansari/huescope/raw/main/HueScope-v1.2.6.zip)** and unzip it.
 2. Open `chrome://extensions`, turn on **Developer mode**, choose **Load unpacked** and select the unzipped folder.
 3. Open any web page, click the HueScope icon, then press **Scan this page**.
 
