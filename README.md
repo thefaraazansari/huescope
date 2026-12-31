@@ -65,6 +65,15 @@ HueScope is a Chrome side-panel extension for designers and front-end developers
 | Extension | Chrome Manifest V3, side panel, content script |
 | Tooling | TypeScript, Vite, ESLint, pnpm |
 
+## How It Works
+
+The side panel injects a content script into the active tab, which reads the page's styles and sends them back to be shown, all inside your browser.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.png">
+  <img src="docs/architecture.png" alt="Architecture: the React side panel injects and messages content.js, which reads the active tab. The service worker opens the panel and turns it off on restricted pages. Vite builds the extension into dist/.">
+</picture>
+
 ## Try it out
 
 No clone or build needed:
